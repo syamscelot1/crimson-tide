@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRIMSON TIDE — Bajak Laut Laut Merah</title>
+<link rel="icon" href="data:,">
+<!-- Three.js r18x, vendored as a minified build (global THREE). Original game code is in src/. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b3d4f;
+    font-family: Georgia, 'Times New Roman', serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; color: #fff; }
+  #hud button { pointer-events: auto; cursor: pointer; }
+
+  /* ---- top bar ---- */
+  #topbar { position: absolute; top: 0; left: 0; right: 0; display: flex;
+    align-items: flex-start; justify-content: space-between; padding: 12px 16px; gap: 12px; }
+  .tb-left { max-width: 430px; }
+  .gametitle { font-size: 34px; font-weight: 900; letter-spacing: 3px; color: #ffd24d;
+    text-shadow: 0 2px 0 #7a1a1a, 0 4px 14px rgba(0,0,0,.85); }
+  .subtitle { font-size: 15px; color: #ffe9b0; text-shadow: 0 1px 4px #000; margin-top: 2px; }
+  .objective { margin-top: 8px; font-size: 17px; font-weight: bold; color: #fff;
+    background: rgba(10,30,45,.72); border: 2px solid #d9a441; border-radius: 8px;
+    padding: 6px 10px; display: inline-block; text-shadow: 0 1px 3px #000; }
+  .message { margin-top: 6px; font-size: 16px; color: #ffe9a8; text-shadow: 0 1px 4px #000;
+    background: rgba(0,0,0,.45); padding: 4px 8px; border-radius: 6px; display: inline-block; }
+  .tb-mid { text-align: center; }
+  .windcompass { background: rgba(10,30,45,.72); border: 2px solid #d9a441; border-radius: 10px;
+    padding: 6px 10px 4px; }
+  .windtext { font-size: 15px; font-weight: bold; line-height: 1.35; text-shadow: 0 1px 3px #000; }
+  .stormwarn { color: #ff6a4d; }
+  .tb-right { text-align: center; }
+  #minimap { border: 3px solid #d9a441; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.6); }
+  .maplabel { font-size: 13px; font-weight: bold; letter-spacing: 1px; color: #ffe9b0;
+    text-shadow: 0 1px 3px #000; margin-top: 3px; }
+
+  /* ---- side panels ---- */
+  .panel { position: absolute; background: rgba(12,32,48,.82); border: 2px solid #d9a441;
+    border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.55); }
+  .paneltitle { font-size: 17px; font-weight: 900; letter-spacing: 1px; color: #ffd24d;
+    margin-bottom: 6px; text-shadow: 0 1px 3px #000; }
+  .crewpanel { left: 16px; bottom: 54px; width: 218px; }
+  .crewrow { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 4px 0; }
+  .crewrow span { flex: 1; }
+  .crewrow b { min-width: 22px; text-align: center; font-size: 18px; color: #ffd24d; }
+  .crewrow button { width: 26px; height: 26px; font-size: 16px; font-weight: bold;
+    background: #d9a441; color: #201408; border: none; border-radius: 5px; }
+  .hullbar { position: relative; height: 20px; background: rgba(0,0,0,.6); border: 2px solid #fff;
+    border-radius: 5px; overflow: hidden; margin-top: 8px; }
+  .hullfill { height: 100%; width: 100%; }
+  .hullbar span { position: absolute; inset: 0; text-align: center; font-size: 13px;
+    font-weight: bold; line-height: 20px; text-shadow: 0 1px 2px #000; }
+  .hullnote { font-size: 12px; letter-spacing: 1px; color: #cfe8e2; text-align: center; margin-top: 3px; }
+
+  .cargopanel { right: 16px; bottom: 54px; width: 248px; }
+  .cargorow { display: flex; gap: 8px; font-size: 15px; margin: 2px 0; }
+  .cargorow span:first-child { flex: 1; }
+  .cargorow .wt { color: #9fc8dd; }
+  .goldrow { font-size: 16px; margin-top: 6px; border-top: 1px solid rgba(255,255,255,.35); padding-top: 6px; }
+  .goldrow b { color: #ffd24d; }
+  .speedrow { font-size: 13px; color: #bfeef5; margin-top: 4px; line-height: 1.4; }
+
+  .missionpanel { left: 16px; top: 210px; width: 250px; }
+  .mission { font-size: 14px; margin: 3px 0; color: #eaf6ff; text-shadow: 0 1px 2px #000; }
+  .mission.done { color: #8fe8a8; text-decoration: line-through; }
+
+  .controls { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    font-size: 14px; color: #eaf6ff; background: rgba(0,0,0,.5); padding: 5px 12px;
+    border-radius: 20px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  .controls button { background: #d9a441; color: #201408; border: none; border-radius: 12px;
+    font-weight: bold; font-size: 12px; padding: 3px 10px; margin-left: 6px; }
+
+  /* ---- enemy nameplates ---- */
+  .enemylabel { position: absolute; width: 140px; text-align: center; pointer-events: none; }
+  .enemyname { font-size: 13px; font-weight: bold; color: #ffb0a8; text-shadow: 0 1px 3px #000; }
+  .enemyhp { height: 8px; background: rgba(0,0,0,.65); border: 1px solid #fff; border-radius: 4px; overflow: hidden; }
+  .enemyhpfill { height: 100%; background: linear-gradient(90deg, #ff5a3c, #ffb03a); }
+
+  /* ---- banner ---- */
+  .banner { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center; background: rgba(10,25,40,.85); border: 3px solid #ffc93d;
+    border-radius: 12px; padding: 14px 30px; box-shadow: 0 8px 30px rgba(0,0,0,.7); }
+  .bannertitle { font-size: 34px; font-weight: 900; letter-spacing: 2px; color: #ffd24d;
+    text-shadow: 0 2px 6px #000; }
+  .bannersub { font-size: 16px; color: #fff; margin-top: 4px; }
+
+  /* ---- trade panel ---- */
+  .tradepanel { position: absolute; top: 60%; left: 56%; transform: translate(-50%, -50%);
+    width: 500px; max-height: 94vh; overflow-y: auto; background: rgba(14,34,50,.94); border: 3px solid #d9a441; border-radius: 12px;
+    padding: 14px 18px; pointer-events: auto; box-shadow: 0 10px 40px rgba(0,0,0,.8); }
+  .tradesub { font-size: 15px; margin: 4px 0 10px; color: #eaf6ff; }
+  .traderow { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 5px 0; }
+  .traderow .tname { flex: 1; }
+  .traderow .tprice { color: #ffd24d; font-weight: bold; min-width: 60px; }
+  .traderow .thave { color: #bfeef5; min-width: 90px; }
+  .traderow button, .tradebtns button { background: #d9a441; color: #201408; border: none;
+    border-radius: 6px; font-weight: bold; font-size: 14px; padding: 6px 10px; }
+  .tradebtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tradebtns button { flex: 1 1 45%; padding: 9px 8px; }
+
+  /* ---- menu / end cards ---- */
+  .menu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(5,20,32,.55); pointer-events: auto; }
+  .menucard { text-align: center; background: rgba(12,32,48,.92); border: 3px solid #d9a441;
+    border-radius: 16px; padding: 28px 44px; max-width: 640px; box-shadow: 0 12px 44px rgba(0,0,0,.8); }
+  .menucard h1 { font-size: 52px; letter-spacing: 6px; color: #ffd24d; margin: 0 0 6px;
+    text-shadow: 0 3px 0 #7a1a1a, 0 6px 18px #000; }
+  .menucard .tagline { font-size: 19px; color: #ffe9b0; margin: 0 0 12px; }
+  .menucard p { font-size: 16px; line-height: 1.5; color: #eaf6ff; }
+  .menucard button { background: #b3202e; color: #fff; border: 2px solid #ffd24d; border-radius: 10px;
+    font-size: 22px; font-weight: bold; padding: 12px 28px; margin-top: 10px; letter-spacing: 1px; }
+  .menucard .keys { font-size: 14px; color: #bfeef5; }
+  #selftest { position: absolute; left: 0; bottom: 0; font: 11px monospace; color: #0f0;
+    background: rgba(0,0,0,.6); white-space: pre; z-index: 9; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"></div>
+<script src="./vendor/three.min.js"></script>
+<script src="./effects/post.js"></script>
+<script src="./effects/rain.js"></script>
+<script src="./effects/godrays.js"></script>
+<script src="./effects/wet.js"></script>
+<script src="./effects/cloth.js"></script>
+<script src="./effects/caustics.js"></script>
+<script src="./effects/splash.js"></script>
+<script src="./effects/ragdoll.js"></script>
+<script src="./src/config.js"></script>
+<script src="./src/state.js"></script>
+<script src="./src/sea.js"></script>
+<script src="./src/ships.js"></script>
+<script src="./src/combat.js"></script>
+<script src="./src/enemies.js"></script>
+<script src="./src/trade.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/hud.js"></script>
+<script src="./src/input.js"></script>
+<script src="./src/shots.js"></script>
+<script src="./src/fx.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
